@@ -18,12 +18,19 @@ class ExecutionTracker:
         self.created_at = datetime.now(timezone.utc)
         self._start_time = time.perf_counter()
 
+    def set_selected_agent(self, selected_agent: str) -> None:
+        """
+        Record the agent selected by the Supervisor.
+        """
+
+        self.selected_agent = selected_agent
+
     def complete(self, selected_agent: str) -> dict[str, Any]:
         """
         Mark execution as successful and return its record.
         """
 
-        self.selected_agent = selected_agent
+        self.set_selected_agent(selected_agent)
         self.execution_status = "success"
         self._calculate_execution_time()
 
@@ -31,11 +38,23 @@ class ExecutionTracker:
 
     def fail(self, error: Exception) -> dict[str, Any]:
         """
-        Mark execution as failed and capture the error.
+        Mark execution as failed and capture meaningful error details.
         """
 
         self.execution_status = "failure"
-        self.error = str(error)
+
+        error_message = str(error).strip()
+
+        if error_message:
+            self.error = (
+                f"{type(error).__name__}: {error_message}"
+            )
+        else:
+            self.error = (
+                f"{type(error).__name__}: "
+                "No error message provided."
+            )
+
         self._calculate_execution_time()
 
         return self.to_dict()

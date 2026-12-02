@@ -24,6 +24,23 @@ EVALUATION_CASES: list[EvaluationCase] = [
         "expected_answer": "An explanation of filter() with a valid Java Stream API example.",
         "evaluation_type": "coding",
     },
+    {
+        "user_query": (
+            "Write a complete Java program using an Employee class. "
+            "Create Alice with salary 60000, Bob with salary 50000, "
+            "and Charlie with salary 40000. Filter employees whose "
+            "salary is strictly greater than 50000 and collect their "
+            "names into a List using Stream API and Collectors.toList(). "
+            "Include all imports and expected output."
+        ),
+        "expected_agent": "coding",
+        "expected_answer": (
+            "A valid Java 17 program that filters employees using "
+            "salary > 50000. Only Alice qualifies. The expected output "
+            "is [Alice]."
+        ),
+        "evaluation_type": "coding",
+    },
 
     # Math Agent test cases
     {
@@ -36,6 +53,36 @@ EVALUATION_CASES: list[EvaluationCase] = [
         "user_query": "What is the square root of 144?",
         "expected_agent": "math",
         "expected_answer": "12",
+        "evaluation_type": "math",
+    },
+    {
+        "user_query": "Calculate 125 * 48.",
+        "expected_agent": "math",
+        "expected_answer": "6000",
+        "evaluation_type": "math",
+    },
+    {
+        "user_query": "Calculate 2 to the power of 5.",
+        "expected_agent": "math",
+        "expected_answer": "32",
+        "evaluation_type": "math",
+    },
+    {
+        "user_query": "Calculate -15 + 25.",
+        "expected_agent": "math",
+        "expected_answer": "10",
+        "evaluation_type": "math",
+    },
+    {
+        "user_query": "Calculate 12.5 percent of 200.",
+        "expected_agent": "math",
+        "expected_answer": "25",
+        "evaluation_type": "math",
+    },
+    {
+        "user_query": "Calculate 2 to the power of -3.",
+        "expected_agent": "math",
+        "expected_answer": "0.125",
         "evaluation_type": "math",
     },
 

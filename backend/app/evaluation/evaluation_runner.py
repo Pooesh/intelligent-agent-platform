@@ -137,15 +137,16 @@ def print_failed_cases(results: list[dict]) -> None:
 
 
 async def main():
-    """Run a limited agent evaluation and display a report."""
+    """Run the complete agent evaluation dataset and display a report."""
 
     print("=" * 70)
     print("AI INTELLIGENT PLATFORM - AGENT EVALUATION")
     print("=" * 70)
 
-    # Safe defaults: one test case, no LLM judge.
+    # Evaluate every case in EVALUATION_CASES.
+    # LLM-as-a-Judge remains disabled for deterministic evaluation.
     results = await evaluate_dataset(
-        max_cases=8,
+        max_cases=None,
         run_llm_judge=False,
     )
 

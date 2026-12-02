@@ -1,4 +1,6 @@
 
+import logging
+
 from fastapi import APIRouter, HTTPException
 
 from app.schemas.agent import AgentRequest, AgentResponse
@@ -6,6 +8,8 @@ from app.orchestration.graph import agent_graph
 from app.observability.execution_tracker import ExecutionTracker
 from app.observability.execution_repository import ExecutionRepository
 
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/agents",
@@ -21,17 +25,26 @@ async def agent_chat(request: AgentRequest):
 
     try:
 
-        result = await agent_graph.ainvoke({
-            "user_query": request.user_query,
-            "selected_agent": "",
-            "agent_response": "",
-        })
+        result = await agent_graph.ainvoke(
+            {
+                "user_query": request.user_query,
+                "selected_agent": "",
+                "agent_response": "",
+            },
+            config={
+                "configurable": {
+                    "execution_tracker": tracker
+                }
+            },
+        )
 
         execution_record = tracker.complete(
             result["selected_agent"]
         )
 
     except Exception as exc:
+
+        logger.exception("Agent processing failed")
 
         execution_record = tracker.fail(exc)
 

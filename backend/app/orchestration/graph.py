@@ -1,5 +1,6 @@
 
 from langgraph.graph import StateGraph, START, END
+from langchain_core.runnables import RunnableConfig
 
 from app.orchestration.state import AgentState
 
@@ -19,11 +20,21 @@ general_agent = GeneralAgent()
 
 
 # Supervisor node
-async def supervisor_node(state: AgentState) -> dict:
+async def supervisor_node(
+    state: AgentState,
+    config: RunnableConfig,
+) -> dict:
 
     selected_agent = await supervisor_agent.classify_query(
         state["user_query"]
     )
+
+    # Capture the selected agent immediately.
+    configurable = config.get("configurable", {})
+    tracker = configurable.get("execution_tracker")
+
+    if tracker is not None:
+        tracker.set_selected_agent(selected_agent)
 
     return {
         "selected_agent": selected_agent

@@ -9,6 +9,7 @@ from app.evaluation.test_cases import EVALUATION_CASES
 from app.evaluation.metrics import (
     get_evaluation_metrics,
     check_math_correctness,
+    check_java_filter_logic,
 )
 from app.evaluation.code_validator import validate_java_code
 
@@ -45,8 +46,6 @@ def save_evaluation_results(
 ) -> None:
     """
     Save evaluation results incrementally.
-
-    Previous results are preserved if a later case fails.
     """
 
     output_path = Path(results_path)
@@ -72,9 +71,6 @@ async def evaluate_case(
 ) -> dict:
     """
     Execute and evaluate one test case.
-
-    If metrics are supplied, use those DeepEval metrics.
-    Otherwise, initialize the configured evaluation metrics.
     """
 
     # 1. Execute the multi-agent graph.
@@ -96,7 +92,7 @@ async def evaluate_case(
 
     metric_results = []
 
-    # 3. Run DeepEval only when metrics are provided.
+    # 3. Run DeepEval when requested.
     if metrics is None:
         metrics = get_evaluation_metrics()
 
@@ -110,7 +106,6 @@ async def evaluate_case(
 
         for metric in metrics:
 
-            # Math correctness uses deterministic validation.
             if (
                 case["evaluation_type"] == "math"
                 and metric.__class__.__name__ == "GEval"
@@ -216,7 +211,34 @@ async def evaluate_case(
             }
         )
 
-    # 6. Return evaluation results.
+        # 6. Check supported Java salary-filter logic.
+        logic_result = check_java_filter_logic(
+            user_query=case["user_query"],
+            actual_output=actual_output,
+        )
+
+        if logic_result["applicable"]:
+
+            metric_results.append(
+                {
+                    "metric": "JavaFilterLogic",
+                    "score": (
+                        1.0 if logic_result["passed"] else 0.0
+                    ),
+                    "threshold": 1.0,
+                    "passed": logic_result["passed"],
+                    "status": "COMPLETED",
+                    "reason": logic_result["reason"],
+                    "expected_names": logic_result.get(
+                        "expected_names"
+                    ),
+                    "actual_names": logic_result.get(
+                        "actual_names"
+                    ),
+                }
+            )
+
+    # 7. Return evaluation results.
     return {
         "user_query": case["user_query"],
         "expected_agent": case["expected_agent"],
@@ -235,16 +257,6 @@ async def evaluate_dataset(
 ) -> list[dict]:
     """
     Evaluate test cases sequentially with resource-conscious defaults.
-
-    Defaults:
-        max_cases=1:
-            Run only one test case.
-
-        run_llm_judge=False:
-            Skip expensive LLM-as-a-Judge requests.
-
-        results_path:
-            Save results after every completed case.
     """
 
     if max_cases is not None and max_cases < 1:
@@ -258,7 +270,6 @@ async def evaluate_dataset(
 
     results = []
 
-    # Initialize DeepEval metrics only when explicitly requested.
     metrics = (
         get_evaluation_metrics()
         if run_llm_judge
@@ -273,7 +284,6 @@ async def evaluate_dataset(
     print(f"LLM judge enabled: {run_llm_judge}")
     print(f"Results file: {results_path}")
 
-    # Process one case at a time.
     for index, case in enumerate(cases, start=1):
 
         print(
@@ -307,7 +317,6 @@ async def evaluate_dataset(
 
         results.append(result)
 
-        # Save immediately after every case.
         save_evaluation_results(
             results=results,
             results_path=results_path,
